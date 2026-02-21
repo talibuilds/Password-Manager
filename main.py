@@ -2,6 +2,7 @@ from tkinter import *
 from tkinter import messagebox
 from random import choice, randint, shuffle
 import pyperclip
+import json
 # ---------------------------- PASSWORD GENERATOR ------------------------------- #
 
 def generate():
@@ -29,21 +30,62 @@ def generate():
 
 # SAVE PASSWORD
 def save():
-    with open("data.txt", "a") as file:
-        username = username_input.get()
-        website = website_input.get()
-        password = password_input.get()
+    username = username_input.get()
+    website = website_input.get()
+    password = password_input.get()
 
-        if(username=="" or password==""):
-            messagebox.showerror(title="Error", message="Username or Password cannot be blank")
-        else:
-            is_save = messagebox.askyesno(title=website, message= f"Username: {username}\nPassword: {password}\nDo you want to save it?")
-            if is_save:
-                file.write(f"{website} | {username} | {password}\n")
-                website_input.delete(0, END)
-                password_input.delete(0, END)
-                messagebox.showinfo(title=website, message="Password has been saved successfully")
+    new_data = {
+        website: {
+            "Username": username,
+            "Password": password,
+        }
+    }
+    if(username=="" or password=="" or website==""):
+        messagebox.showerror(title="Error", message="Entry Fields cannot be blank")
 
+    else:
+        is_save = messagebox.askyesno(title=website, message= f"Username: {username}\nPassword: {password}\nDo you want to save it?")
+        if is_save:
+
+            try:
+                with open("data.json", "r") as file:
+                    # Read the previous data
+                    content = json.load(file)
+                  
+
+            except FileNotFoundError:     # If file not exists
+                with open("data.json", "w") as file:
+                    json.dump(new_data, file, indent=4)
+               
+            else:
+                  # update the data with new entry
+                content.update(new_data)
+
+                with open("data.json", "w") as file:
+                    # Store the data in file
+                    json.dump(content, file, indent=4)
+            finally:
+                    website_input.delete(0, END)
+                    password_input.delete(0, END)
+                    messagebox.showinfo(title=website, message="Password has been saved successfully")
+
+#  SEARCH FEATURE
+def search():
+    try:
+        with open("data.json") as file:
+            website = website_input.get()
+            data = json.load(file)
+            if website in data:
+                username = data[website]["Username"]
+                password = data[website]["Password"]
+                messagebox.showinfo(title=website, message=f"Username: {username}\nPassword: {password}")
+        
+            else:
+                messagebox.showerror(title="Error", message="Sorry, No password was found for this website")
+    except FileNotFoundError:
+        messagebox.showerror(title="Error", message="Sorry, Data File was not found")
+
+    
 
 # UI SETUP 
 
@@ -59,8 +101,13 @@ canvas.grid(row=0, column=1)
 
 website_lable = Label(text="Website: ")
 website_lable.grid(row=1, column=0)
-website_input = Entry(width=52)
+website_input = Entry(width=30)
 website_input.grid(row=1, column=1, columnspan=2, sticky="w", pady=5)
+
+search_btn = Button(text="Search", width=14, bg="white", command=search)
+search_btn.grid(row=1, column=2 )
+
+
 
 username_lable = Label(text="Username/Email: ")
 username_lable.grid(row=2, column=0)
@@ -70,13 +117,13 @@ username_input.grid(row=2, column=1, columnspan=2, sticky="w", pady=5)
 
 password_lable = Label(text="Password: ")
 password_lable.grid(row=3, column=0)
-password_input = Entry(width=21)
+password_input = Entry(width=30)
 password_input.grid(row=3, column=1, sticky="w")
 
 generate_btn = Button(text="Generate Passowrd", width=14, bg="white", command=generate)
 generate_btn.grid(row=3, column=2)
 
-add_btn = Button(text="Add", width=36, command=save)
+add_btn = Button(text="Add", width=36, command=save, bg="green", fg="white")
 add_btn.grid(row=4, column=1, columnspan=2, pady=10)
 
 
